@@ -18,6 +18,8 @@ const importRoutes   = require("./modules/holidays/routes/import.routes");
 const kidsRoutes          = require("./modules/holidays/routes/kids.routes");
 const ingestionRoutes     = require("./modules/holidays/routes/ingestion.routes");
 const mediaDownloadRoutes = require("./routes/media-download.routes");
+const remindersRoutes = require("./modules/reminders/routes");
+const { runDaily: runReminders } = require("./modules/reminders/service");
 const cron = require("node-cron");
 const { runIngestion } = require("./modules/holidays/ingestion/run");
 
@@ -76,6 +78,7 @@ app.use("/api/import",    importRoutes);
 app.use("/api/kids",      kidsRoutes);
 app.use("/api/ingestion", ingestionRoutes);
 app.use("/api/media",     mediaDownloadRoutes);
+app.use("/api/reminders", remindersRoutes);
 
 app.use(function (err, _req, res, _next) {
   if (err && err.message && err.message.startsWith("CORS blocked")) {
@@ -108,6 +111,19 @@ if (process.env.HOLIDAY_INGESTION_CRON !== "off") {
       runIngestion({ triggeredBy: "schedule" })
         .then((run) => console.log("[holiday-ingestion] scheduled run finished:", run.id, run.status))
         .catch((err) => console.error("[holiday-ingestion] scheduled run failed:", err.message));
+    },
+    { timezone: "Asia/Kolkata" }
+  );
+}
+
+// Daily 08:00 IST: long-weekend heads-ups (7 days ahead) and Monday weekly digest.
+if (process.env.REMINDERS_CRON !== "off") {
+  cron.schedule(
+    "0 8 * * *",
+    function () {
+      runReminders()
+        .then((r) => console.log("[reminders] daily run:", JSON.stringify(r)))
+        .catch((err) => console.error("[reminders] daily run failed:", err.message));
     },
     { timezone: "Asia/Kolkata" }
   );
