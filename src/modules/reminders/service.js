@@ -46,7 +46,8 @@ function longWeekendInfo(h) {
 
 const SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const short = (i) => { const d = utc(i); return `${DAYS[d.getUTCDay()].slice(0, 3)}, ${d.getUTCDate()} ${SHORT[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
-const stateLabel = (code) => (code && code !== "ALL" ? code : "");
+const STATE_NAMES = {"AP": "Andhra Pradesh", "AR": "Arunachal Pradesh", "AS": "Assam", "BR": "Bihar", "CG": "Chhattisgarh", "GA": "Goa", "GJ": "Gujarat", "HR": "Haryana", "HP": "Himachal Pradesh", "JH": "Jharkhand", "KA": "Karnataka", "KL": "Kerala", "MP": "Madhya Pradesh", "MH": "Maharashtra", "MN": "Manipur", "ML": "Meghalaya", "MZ": "Mizoram", "NL": "Nagaland", "OD": "Odisha", "PB": "Punjab", "RJ": "Rajasthan", "SK": "Sikkim", "TN": "Tamil Nadu", "TG": "Telangana", "TR": "Tripura", "UP": "Uttar Pradesh", "UK": "Uttarakhand", "WB": "West Bengal", "AN": "Andaman and Nicobar Islands", "CH": "Chandigarh", "DN": "Dadra and Nagar Haveli and Daman and Diu", "DL": "Delhi (NCT)", "JK": "Jammu and Kashmir", "LA": "Ladakh", "LD": "Lakshadweep", "PY": "Puducherry"};
+const stateLabel = (code) => (code && code !== "ALL" ? STATE_NAMES[code] || code : "");
 
 async function sendConfirmation(sub) {
   const m = tpl.confirmation({ stateLabel: stateLabel(sub.stateCode), confirmUrl: `${SITE}/api/reminders/confirm?token=${sub.token}`, token: sub.token });
