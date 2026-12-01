@@ -85,4 +85,54 @@ function weekly({ items, stateLabel, token }) {
   };
 }
 
-module.exports = { confirmation, longWeekend, weekly };
+
+const safeUrl = (u) => (/^https?:\/\//i.test(String(u || "")) ? String(u) : "");
+const h = (t) => `<h2 style="margin:24px 0 10px;font:800 20px/1.3 ${FONT};color:${NAVY}">${esc(t)}</h2>`;
+
+/** Render a few BlogPost.sections blocks as email-safe HTML + plain text. */
+function blocksToEmail(sections, max) {
+  const out = []; const txt = [];
+  for (const b of Array.isArray(sections) ? sections : []) {
+    if (out.length >= max || !b || typeof b !== "object") continue;
+    if (b.type === "heading" && b.text) { out.push(h(b.text)); txt.push(`\n${b.text}`); }
+    else if (b.type === "paragraph" && b.text) { out.push(p(esc(b.text))); txt.push(b.text); }
+    else if (b.type === "list" && Array.isArray(b.items)) {
+      out.push(`<ul style="margin:0 0 16px;padding-left:22px">${b.items.map((i) => `<li style="font:16px/1.6 ${FONT};color:${INK};margin-bottom:6px">${esc(i)}</li>`).join("")}</ul>`);
+      txt.push(b.items.map((i) => `- ${i}`).join("\n"));
+    } else if (b.type === "quote" && b.text) {
+      out.push(`<blockquote style="margin:0 0 16px;padding:4px 0 4px 16px;border-left:4px solid ${SAFFRON};font:italic 16px/1.6 ${FONT};color:${INK}">${esc(b.text)}${b.cite ? `<br><span style="font:13px ${FONT};color:${MUTED}">${esc(b.cite)}</span>` : ""}</blockquote>`);
+      txt.push(`"${b.text}"`);
+    } else if (b.type === "callout" && b.text) {
+      out.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px"><tr><td bgcolor="#fff4ec" style="border:1px solid #f7d6bd;border-radius:12px;padding:16px 18px;font:15px/1.6 ${FONT};color:${INK}">${b.title ? `<b>${esc(b.title)}</b><br>` : ""}${esc(b.text)}</td></tr></table>`);
+      txt.push(`${b.title ? b.title + ": " : ""}${b.text}`);
+    } else if (b.type === "image" && safeUrl(b.src)) {
+      out.push(`<img src="${esc(safeUrl(b.src))}" alt="${esc(b.alt || "")}" width="536" style="display:block;width:100%;max-width:536px;height:auto;border-radius:12px;margin:0 0 16px">`);
+    }
+  }
+  return { html: out.join(""), text: txt.join("\n\n") };
+}
+
+/** An admin-written blog post as an email: cover, summary, first blocks, "read more" button. */
+function blogPost({ post, postUrl, token, stateLabel, isTest }) {
+  const cover = safeUrl(post.featuredImage) || safeUrl(post.thumbnailImage);
+  const summary = post.quickSummary || post.subtitle || "";
+  const { html: blocks, text: blocksText } = blocksToEmail(post.sections, 7);
+  const body =
+    (cover ? `<img src="${esc(cover)}" alt="" width="536" style="display:block;width:100%;max-width:536px;height:auto;border-radius:12px;margin:0 0 20px">` : "") +
+    (summary ? p(`<span style="font-size:18px;color:${MUTED}">${esc(summary)}</span>`) : "") +
+    blocks +
+    `<div style="margin:24px 0 8px">${button(postUrl, "Read the full guide")}</div>`;
+  return {
+    subject: `${isTest ? "[TEST] " : ""}${post.title}`,
+    html: shell({
+      preheader: summary || post.title,
+      heading: post.title,
+      bodyHtml: body,
+      token,
+      footNote: stateLabel ? `You are receiving this guide because you subscribed to updates for ${stateLabel}.` : "You are receiving this because you subscribed to updates from IndiaPublicHolidays.com.",
+    }),
+    text: `${post.title}\n\n${summary}\n\n${blocksText}\n\nRead the full guide: ${postUrl}`,
+  };
+}
+
+module.exports = { confirmation, longWeekend, weekly, blogPost };
