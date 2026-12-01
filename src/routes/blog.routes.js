@@ -8,6 +8,8 @@ const {
   suggestExploreTopics,
 } = require("../services/blog-ai.service");
 
+const { postPending, sendPostTest, sendPostToSubscribers } = require("../modules/reminders/service");
+
 const router = express.Router();
 
 const IPH_SITE_ID = "indiapublicholidays";
@@ -641,6 +643,43 @@ router.put("/posts/:id", authMiddleware, async (req, res) => {
     }
     console.error(e);
     res.status(500).json({ error: "Failed to update post" });
+  }
+});
+
+
+// GET /api/blog/posts/:id/email?audience=all|matching — how many subscribers would receive this post
+router.get("/posts/:id/email", authMiddleware, async (req, res) => {
+  try {
+    const post = await prisma.blogPost.findFirst({ where: { id: req.params.id, siteId: getSiteId(req) } });
+    if (!post) return res.status(404).json({ error: "Post not found" });
+    const { total, pending } = await postPending(post, req.query.audience === "matching" ? "matching" : "all");
+    res.json({ total, pending: pending.length, alreadySent: total - pending.length });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Failed to load audience" });
+  }
+});
+
+// POST /api/blog/posts/:id/email  { testEmail? , audience? }  — test send, or send to subscribers (once each)
+router.post("/posts/:id/email", authMiddleware, async (req, res) => {
+  try {
+    const post = await prisma.blogPost.findFirst({ where: { id: req.params.id, siteId: getSiteId(req) } });
+    if (!post) return res.status(404).json({ error: "Post not found" });
+    const testEmail = String(req.body?.testEmail || "").trim();
+    if (testEmail) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail)) return res.status(400).json({ error: "Enter a valid test email" });
+      await sendPostTest(post, testEmail);
+      return res.json({ ok: true, test: true });
+    }
+    if (post.status !== "published") return res.status(400).json({ error: "Publish the post before emailing subscribers" });
+    const audience = req.body?.audience === "matching" ? "matching" : "all";
+    const { pending } = await postPending(post, audience);
+    if (!pending.length) return res.json({ ok: true, queued: 0 });
+    sendPostToSubscribers(post, audience).catch((e) => console.error("[reminders] post send failed", e.message));
+    res.json({ ok: true, queued: pending.length });
+  } catch (e) {
+    console.error("[blog-email]", e.response?.data || e.message);
+    res.status(500).json({ error: e.response?.data?.message || "Failed to send email" });
   }
 });
 

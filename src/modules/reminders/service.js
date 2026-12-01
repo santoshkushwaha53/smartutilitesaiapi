@@ -104,4 +104,49 @@ async function runDaily() {
   return { subscribers: subs.length, sent };
 }
 
-module.exports = { sendConfirmation, runDaily, esc };
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const postUrl = (post) => `${SITE}/guide/${post.slug}`;
+
+/** Confirmed subscribers who should get this post. audience: "all" | "matching" (post's states + national subscribers). */
+async function postAudience(post, audience) {
+  const subs = await prisma.reminderSubscriber.findMany({ where: { confirmed: true } });
+  const codes = Array.isArray(post.stateCodes) ? post.stateCodes.map((c) => String(c).toUpperCase()) : [];
+  const scoped = audience === "matching" && codes.length && !codes.includes("ALL");
+  return scoped ? subs.filter((s) => s.stateCode === "ALL" || codes.includes(s.stateCode)) : subs;
+}
+
+/** Subscribers who have not yet received this post. */
+async function postPending(post, audience) {
+  const subs = await postAudience(post, audience);
+  const done = await prisma.reminderLog.findMany({ where: { key: `post:${post.id}` }, select: { subscriberId: true } });
+  const sentIds = new Set(done.map((d) => d.subscriberId));
+  return { total: subs.length, pending: subs.filter((s) => !sentIds.has(s.id)) };
+}
+
+function postMail(post, sub, isTest) {
+  return tpl.blogPost({ post, postUrl: postUrl(post), token: sub.token, stateLabel: stateLabel(sub.stateCode), isTest });
+}
+
+async function sendPostTest(post, email) {
+  const m = postMail(post, { token: "test", stateCode: "ALL" }, true);
+  return sendEmail({ to: email, subject: m.subject, html: m.html, text: m.text });
+}
+
+/** Sends in the background (Resend allows ~2 req/s). Each subscriber gets a post at most once. */
+async function sendPostToSubscribers(post, audience) {
+  const { pending } = await postPending(post, audience);
+  let sent = 0;
+  for (const sub of pending) {
+    const ok = await once(sub, `post:${post.id}`, () => {
+      const m = postMail(post, sub, false);
+      return sendEmail({ to: sub.email, subject: m.subject, html: m.html, text: m.text });
+    });
+    if (ok) sent++;
+    await sleep(600);
+  }
+  console.log(`[reminders] post ${post.id} emailed to ${sent}/${pending.length}`);
+  return { sent, attempted: pending.length };
+}
+
+module.exports = { sendConfirmation, runDaily, esc, postPending, sendPostTest, sendPostToSubscribers };
