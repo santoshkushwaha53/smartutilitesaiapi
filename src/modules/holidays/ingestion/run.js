@@ -48,7 +48,8 @@ async function runIngestion({ triggeredBy = 'manual', sourceIds = null } = {}) {
   let candidatesNew = 0;
   let candidatesDuplicate = 0;
 
-  const where = { isActive: true };
+  // Bank and school sources are handled by the Extract screen, not the candidate queue.
+  const where = { isActive: true, scope: { in: ['central', 'state'] } };
   if (Array.isArray(sourceIds) && sourceIds.length) where.id = { in: sourceIds };
   const sources = await prisma.holidaySource.findMany({ where });
 

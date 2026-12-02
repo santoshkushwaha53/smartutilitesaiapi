@@ -161,6 +161,9 @@ model HolidaySource {
   lastCheckedAt DateTime?
   lastSuccessAt DateTime?
   lastError     String?
+  contentHash        String?
+  contentChangedAt   DateTime?
+  remoteLastModified DateTime?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -338,4 +341,24 @@ model ReminderLog {
   subscriber   ReminderSubscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
 
   @@unique([subscriberId, key])
+}
+
+model HolidayExtract {
+  id          String   @id @default(uuid())
+  targetKey   String
+  year        Int
+  sourceId    String?
+  docKind     String?
+  status      String   @default("ok")
+  message     String?
+  json        String?
+  valid       Boolean  @default(false)
+  errorCount  Int      @default(0)
+  rowCount    Int      @default(0)
+  contentHash String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([targetKey, year])
+  @@index([year])
 }
