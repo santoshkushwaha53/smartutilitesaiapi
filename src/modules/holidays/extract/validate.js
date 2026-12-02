@@ -4,8 +4,8 @@
  * The Angular admin carries a port of these exact rules (holiday-json-validator.ts);
  * both run against test/fixtures so they cannot drift silently.
  */
-const SCOPES = new Set(['all-india', 'state', 'board', 'bank', 'city']);
-const TYPES = new Set(['gazetted', 'restricted', 'seasonal', 'observance', 'weekly-off', 'closed']);
+const SCOPES = new Set(['all-india', 'central', 'state', 'board', 'bank', 'city']);
+const TYPES = new Set(['gazetted', 'restricted', 'seasonal', 'observance', 'weekly-off', 'closed', 'vacation', 'religious']);
 const TONES = new Set(['green', 'saff', 'blue', 'gray', 'red', 'purple']);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const STATE_CODES = new Set(['AN','AP','AR','AS','BR','CG','CH','DL','DN','DD','GA','GJ','HP','HR','JH','JK','KA','KL','LA','LD','MH','ML','MN','MP','MZ','NL','OD','PB','PY','RJ','SK','TG','TS','TN','TR','UK','UP','WB','ALL']);
@@ -52,7 +52,8 @@ function validateExtract(file, { year } = {}) {
     if (!SCOPES.has(r.holidayScope)) err(`${p}.holidayScope`, `holidayScope "${r.holidayScope}" is not one of ${[...SCOPES].join(', ')}`);
     if (!TYPES.has(r.holidayType)) err(`${p}.holidayType`, `holidayType "${r.holidayType}" is not one of ${[...TYPES].join(', ')}`);
     for (const f of ['isNationalHoliday', 'isGazettedHoliday', 'isRestrictedHoliday', 'isSeasonalHoliday']) {
-      if (typeof r[f] !== 'boolean') err(`${p}.${f}`, `${f} must be true or false`);
+      if (r[f] === undefined) warn(`${p}.${f}`, `${f} is missing (the site will derive it)`);
+      else if (typeof r[f] !== 'boolean') err(`${p}.${f}`, `${f} must be true or false`);
     }
     if (!Array.isArray(r.tags)) err(`${p}.tags`, 'tags must be an array');
     if (!r.uiMeta || typeof r.uiMeta.badge !== 'string') err(`${p}.uiMeta`, 'uiMeta.badge is required');
