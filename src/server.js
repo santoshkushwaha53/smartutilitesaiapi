@@ -170,6 +170,9 @@ const port = Number(process.env.PORT || 4000);
   }
 })();
 
+// Apply any new scripts/sql/*.sql (idempotent, tracked in "_sql_migrations"). Never blocks or crashes boot.
+require("./lib/sql-migrations").runOnStartup().then((r) => r && console.log("[sql-migrations]", JSON.stringify(r)));
+
 app.listen(port, function () {
   console.log(`API running on http://localhost:${port}`);
   console.log("Allowed origins:", allowedOrigins);
