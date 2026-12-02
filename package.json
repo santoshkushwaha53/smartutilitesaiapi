@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test src/routes/nearby.route.test.js",
+    "test": "node --test src/routes/nearby.route.test.js src/modules/holidays/publish/generate.test.js",
+    "holidays:publish": "node scripts/publish-holidays.js",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",

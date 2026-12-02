@@ -109,7 +109,8 @@ router.post('/queue/:id/approve', auth, async (req, res) => {
     data: { status: 'approved', resultHolidayId: holiday.id, reviewedAt: new Date(), reviewedBy: req.user?.email || 'admin' },
   });
 
-  res.json({ holiday, candidateId: candidate.id });
+  // The site is static: after approving, download the regenerated JSON and drop it into src/assets/holidays
+  res.json({ holiday, candidateId: candidate.id, publish: { year: holiday.year, preview: `/api/holiday-publish/preview?year=${holiday.year}`, bundle: `/api/holiday-publish/bundle?year=${holiday.year}` } });
 });
 
 // POST /api/ingestion/queue/:id/reject

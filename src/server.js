@@ -31,6 +31,7 @@ const kidsRoutes = require("./modules/holidays/routes/kids.routes");
 const uploadRoutes = require("./modules/holidays/routes/upload.routes");
 const ingestionRoutes = require("./modules/holidays/routes/ingestion.routes");
 const remindersRoutes = require("./modules/reminders/routes");
+const holidayPublishRoutes = require("./modules/holidays/publish/routes");
 const { runDaily: runReminders } = require("./modules/reminders/service");
 const cron = require("node-cron");
 const { runIngestion } = require("./modules/holidays/ingestion/run");
@@ -127,6 +128,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/kids", kidsRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/ingestion", ingestionRoutes);
+app.use("/api/holiday-publish", holidayPublishRoutes);
 
 // Public developer API portal — /api/developer/signup needs no key (that's
 // how you get one); /api/v1/* requires the X-API-Key header.
