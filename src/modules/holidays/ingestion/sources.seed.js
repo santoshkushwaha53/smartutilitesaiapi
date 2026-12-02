@@ -68,6 +68,17 @@ const STATE_OFFICIAL_SOURCES = [
   },
 ];
 
+// Banks and central school boards. Only URLs actually seen on the web are listed:
+//  - RBI publishes real RSS for notifications and press releases (not a holiday dataset; used as a trigger).
+//  - CBSE publishes circulars as HTML lists; CISCE publishes at cisce.org.
+// KVS, NIOS, NVS and every state board need their official URL added from the admin screen.
+const BANK_AND_SCHOOL_SOURCES = [
+  { name: 'RBI — Notifications (RSS)', scope: 'bank', stateCode: null, url: 'https://rbi.org.in/notifications_rss.xml', kind: 'rss', parserKey: 'generic-holiday-list', isOfficial: true },
+  { name: 'RBI — Press Releases (RSS)', scope: 'bank', stateCode: null, url: 'https://rbi.org.in/pressreleases_rss.xml', kind: 'rss', parserKey: 'generic-holiday-list', isOfficial: true },
+  { name: 'CBSE — Academic Circulars', scope: 'school-central', stateCode: 'CBSE', url: 'https://www.cbseacademic.nic.in/circulars.html', kind: 'html', parserKey: 'generic-holiday-list', isOfficial: true },
+  { name: 'CISCE — Official site', scope: 'school-central', stateCode: 'CISCE', url: 'https://www.cisce.org/', kind: 'html', parserKey: 'generic-holiday-list', isOfficial: true },
+];
+
 const ALL_STATE_CODES = [
   'AP','AR','AS','BR','CG','GA','GJ','HR','HP','JH','KA','KL','MP','MH','MN','ML','MZ','NL','OD',
   'PB','RJ','SK','TN','TG','TR','UP','UK','WB',
@@ -107,6 +118,7 @@ function getSeedSources() {
   return [
     ...CENTRAL_SOURCES,
     ...STATE_OFFICIAL_SOURCES,
+    ...BANK_AND_SCHOOL_SOURCES,
     ...buildFallbackAggregatorSources(),
   ];
 }

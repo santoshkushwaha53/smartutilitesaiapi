@@ -1,0 +1,19 @@
+[
+  { "name": "good file", "year": 2027, "expectValid": true, "expectErrors": [],
+    "file": { "year": 2027, "updatedAt": "2026-12-02", "counts": { "total": 1 }, "holidays": [
+      { "id": "republic-day-2027-01-26", "title": "Republic Day", "date": "2027-01-26", "holidayScope": "all-india", "holidayType": "gazetted",
+        "isNationalHoliday": true, "isGazettedHoliday": true, "isRestrictedHoliday": false, "isSeasonalHoliday": false,
+        "tags": ["National"], "uiMeta": { "badge": "Gazetted Holiday", "tone": "green" }, "states": ["DL"] } ] } },
+  { "name": "bad date, wrong year, duplicate", "year": 2027, "expectValid": false,
+    "expectErrors": ["holidays[0].date", "holidays[1].date", "holidays[3]"],
+    "file": { "year": 2027, "updatedAt": "2026-12-02", "holidays": [
+      { "id": "a", "title": "Alpha Day", "date": "2027-02-30", "holidayScope": "state", "holidayType": "gazetted", "isNationalHoliday": false, "isGazettedHoliday": true, "isRestrictedHoliday": false, "isSeasonalHoliday": false, "tags": [], "uiMeta": { "badge": "x" } },
+      { "id": "b", "title": "Beta Day", "date": "2026-03-01", "holidayScope": "state", "holidayType": "gazetted", "isNationalHoliday": false, "isGazettedHoliday": true, "isRestrictedHoliday": false, "isSeasonalHoliday": false, "tags": [], "uiMeta": { "badge": "x" } },
+      { "id": "c", "title": "Gamma Day", "date": "2027-03-01", "holidayScope": "state", "holidayType": "gazetted", "isNationalHoliday": false, "isGazettedHoliday": true, "isRestrictedHoliday": false, "isSeasonalHoliday": false, "tags": [], "uiMeta": { "badge": "x" } },
+      { "id": "d", "title": "Gamma  Day", "date": "2027-03-01", "holidayScope": "state", "holidayType": "gazetted", "isNationalHoliday": false, "isGazettedHoliday": true, "isRestrictedHoliday": false, "isSeasonalHoliday": false, "tags": [], "uiMeta": { "badge": "x" } } ] } },
+  { "name": "bad enums, flags, states, counts", "year": 2027, "expectValid": false,
+    "expectErrors": ["counts.total", "holidays[0].holidayScope", "holidays[0].holidayType", "holidays[0].isGazettedHoliday", "holidays[0].states"],
+    "file": { "year": 2027, "updatedAt": "2026-12-02", "counts": { "total": 5 }, "holidays": [
+      { "id": "z", "title": "Zeta Day", "date": "2027-05-05", "holidayScope": "galaxy", "holidayType": "party", "isNationalHoliday": false, "isGazettedHoliday": "yes", "isRestrictedHoliday": false, "isSeasonalHoliday": false, "tags": [], "uiMeta": { "badge": "x" }, "states": ["XX"] } ] } },
+  { "name": "root not an object", "year": 2027, "expectValid": false, "expectErrors": ["$"], "file": [] }
+]
