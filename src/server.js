@@ -125,6 +125,7 @@ app.use("/api/seo", seoRoutes);
 
 // Admin CMS + holiday auto-ingestion
 app.use("/api/admin", adminRoutes);
+app.use("/api/track", require("./modules/analytics/track").router);
 app.use("/api/kids", kidsRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/ingestion", ingestionRoutes);
