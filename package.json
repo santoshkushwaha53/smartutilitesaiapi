@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test src/routes/nearby.route.test.js src/modules/holidays/publish/generate.test.js src/modules/holidays/extract/extract.test.js src/lib/sql-migrations.test.js",
+    "test": "node --test src/routes/nearby.route.test.js src/modules/holidays/publish/generate.test.js src/modules/holidays/extract/extract.test.js src/lib/sql-migrations.test.js src/modules/analytics/analytics.test.js",
     "holidays:publish": "node scripts/publish-holidays.js",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
