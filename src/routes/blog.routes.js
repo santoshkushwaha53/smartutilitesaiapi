@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const express = require("express");
 const prisma = require("../lib/prisma");
-const { authMiddleware } = require("../core/middlewares/auth.middleware");
+const { authMiddleware, isSignedIn } = require("../core/middlewares/auth.middleware");
 const { listProviders } = require("../services/llm-providers.service");
 const {
   generateExplorePost,
@@ -260,7 +260,9 @@ router.get("/posts", async (req, res) => {
     const festivalId = req.query.festivalId;
     const state = req.query.state;
     const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
-    const includeUnpublished = req.query.includeUnpublished === "true";
+    // Unpublished articles are only for signed-in callers; everyone else gets published ones.
+    const signedIn = isSignedIn(req);
+    const includeUnpublished = signedIn && req.query.includeUnpublished === "true";
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, parseInt(req.query.limit, 10) || 50);
     const skip = (page - 1) * limit;
@@ -269,7 +271,7 @@ router.get("/posts", async (req, res) => {
       siteId,
       ...(includeUnpublished
         ? {}
-        : status
+        : signedIn && status
           ? { status: String(status) }
           : { published: true, status: "published" }),
       ...(topicId ? { topicId: String(topicId) } : {}),
@@ -488,7 +490,7 @@ router.get("/posts/:slug", async (req, res) => {
   try {
     const siteId = getSiteId(req);
     const slug = req.params.slug;
-    const allowDraft = req.query.preview === "true";
+    const allowDraft = req.query.preview === "true" && isSignedIn(req);
 
     const post = await prisma.blogPost.findFirst({
       where: {

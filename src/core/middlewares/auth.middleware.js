@@ -26,7 +26,18 @@ const authMiddleware = (req, res, next) => {
   }
 };
 
+// For public routes that show more to a signed-in caller: never rejects the request.
+const isSignedIn = (req) => {
+  try {
+    const token = req.headers.authorization?.split(" ")[1];
+    return Boolean(token && jwt.verify(token, JWT_SECRET));
+  } catch {
+    return false;
+  }
+};
+
 module.exports = {
+  isSignedIn,
   generateToken,
   authMiddleware,
 };
