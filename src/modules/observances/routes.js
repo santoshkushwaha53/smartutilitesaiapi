@@ -25,4 +25,40 @@ router.put('/settings', auth, wrap(async (req, res) => {
   res.json({ slug, enabled });
 }));
 
+const { cleanContent } = require('./content');
+
+// GET /api/observances/content/:slug  (public: published text by language)
+router.get('/content/:slug', wrap(async (req, res) => {
+  const rows = await prisma.$queryRaw`SELECT "lang", "data" FROM "ObservanceContent" WHERE "slug" = ${req.params.slug} AND "status" = 'published'`;
+  res.set('Cache-Control', 'no-cache');
+  res.json({ content: Object.fromEntries(rows.map((r) => [r.lang, r.data])) });
+}));
+
+// GET /api/observances/content-index  (admin: which days have saved text)
+router.get('/content-index', auth, wrap(async (_req, res) => {
+  res.json({ rows: await prisma.$queryRaw`SELECT "slug", "lang", "status" FROM "ObservanceContent"` });
+}));
+
+// GET /api/observances/content/:slug/all  (admin: drafts included)
+router.get('/content/:slug/all', auth, wrap(async (req, res) => {
+  res.json({ rows: await prisma.$queryRaw`SELECT "lang", "status", "data" FROM "ObservanceContent" WHERE "slug" = ${req.params.slug}` });
+}));
+
+// PUT /api/observances/content { slug, lang, status, data }  (admin)
+router.put('/content', auth, wrap(async (req, res) => {
+  const { error, slug, lang, status, data } = cleanContent(req.body);
+  if (error) return res.status(400).json({ error });
+  const json = JSON.stringify(data);
+  await prisma.$executeRaw`
+    INSERT INTO "ObservanceContent" ("slug", "lang", "status", "data") VALUES (${slug}, ${lang}, ${status}, ${json}::jsonb)
+    ON CONFLICT ("slug", "lang") DO UPDATE SET "status" = EXCLUDED."status", "data" = EXCLUDED."data", "updatedAt" = CURRENT_TIMESTAMP`;
+  res.json({ slug, lang, status });
+}));
+
+// DELETE /api/observances/content/:slug/:lang  (admin: back to the built-in text)
+router.delete('/content/:slug/:lang', auth, wrap(async (req, res) => {
+  await prisma.$executeRaw`DELETE FROM "ObservanceContent" WHERE "slug" = ${req.params.slug} AND "lang" = ${req.params.lang}`;
+  res.json({ ok: true });
+}));
+
 module.exports = router;
