@@ -1,7 +1,7 @@
 const express = require("express");
 const { userService } = require("../services/user.service");
 const {
-  authMiddleware,
+  signedInMiddleware,
   generateToken,
 } = require("../core/middlewares/auth.middleware");
 
@@ -89,7 +89,7 @@ router.post("/login", async (req, res) => {
  * GET /api/auth/me
  * Get current user profile (requires authentication)
  */
-router.get("/me", authMiddleware, async (req, res) => {
+router.get("/me", signedInMiddleware, async (req, res) => {
   try {
     const user = await userService.getUserById(req.userId);
 

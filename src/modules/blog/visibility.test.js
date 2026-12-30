@@ -26,7 +26,7 @@ async function ask(path, token) {
 }
 
 test("visitors only get published articles, whatever the address says", async () => {
-  for (const token of [undefined, "not-a-real-token"]) {
+  for (const token of [undefined, "not-a-real-token", generateToken(2, "someone@example.com"), generateToken(3, "Admin@indiaph.com")]) {
     for (const path of ["/posts?includeUnpublished=true", "/posts?status=draft", "/posts/some-slug?preview=true"]) {
       const where = await ask(path, token);
       assert.strictEqual(where.published, true, path);
@@ -35,9 +35,23 @@ test("visitors only get published articles, whatever the address says", async ()
   }
 });
 
-test("a signed-in caller can still list and preview drafts", async () => {
-  const token = generateToken(1, "editor@example.com");
+test("the admin can still list and preview drafts", async () => {
+  const token = generateToken(1, "admin@indiaph.com");
   assert.strictEqual((await ask("/posts?includeUnpublished=true", token)).status, undefined);
   assert.strictEqual((await ask("/posts?status=draft", token)).status, "draft");
   assert.strictEqual((await ask("/posts/some-slug?preview=true", token)).status, undefined);
+});
+
+test("admin actions refuse other accounts but let them read their own profile", async () => {
+  const { authMiddleware, signedInMiddleware } = require("../../core/middlewares/auth.middleware");
+  const run = (guard, email) => {
+    let status = 0;
+    const req = { headers: email ? { authorization: `Bearer ${generateToken(1, email)}` } : {} };
+    guard(req, { status(c) { status = c; return { json() {} }; } }, () => { status = 200; });
+    return status;
+  };
+  assert.strictEqual(run(authMiddleware, "admin@indiaph.com"), 200);
+  assert.strictEqual(run(authMiddleware, "someone@example.com"), 403);
+  assert.strictEqual(run(authMiddleware), 401);
+  assert.strictEqual(run(signedInMiddleware, "someone@example.com"), 200);
 });
