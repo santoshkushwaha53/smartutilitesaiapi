@@ -12,6 +12,13 @@ const { postPending, sendPostTest, sendPostToSubscribers } = require("../modules
 
 const router = express.Router();
 
+// Scheduled articles go live on their date: check before any public or admin read.
+const publishDue = require("../modules/blog/publish-due").createPublisher(prisma);
+router.use(async (req, _res, next) => {
+  if (req.method === "GET") await publishDue();
+  next();
+});
+
 const IPH_SITE_ID = "indiapublicholidays";
 const VALID_STATUSES = new Set(["draft", "scheduled", "published", "archived"]);
 const LIST_SELECT = {
