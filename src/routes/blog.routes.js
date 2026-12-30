@@ -19,6 +19,7 @@ router.use(async (req, _res, next) => {
   next();
 });
 
+const ratings = require("../modules/blog/ratings").createRatings(prisma);
 const IPH_SITE_ID = "indiapublicholidays";
 const VALID_STATUSES = new Set(["draft", "scheduled", "published", "archived"]);
 const LIST_SELECT = {
@@ -508,6 +509,34 @@ router.get("/posts/:slug", async (req, res) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Failed to fetch post" });
+  }
+});
+
+// GET /api/blog/ratings?siteId= — star averages of published articles (public)
+router.get("/ratings", async (req, res) => {
+  try {
+    res.json(await ratings.summary(getSiteId(req)));
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Failed to fetch ratings" });
+  }
+});
+
+// POST /api/blog/posts/:id/rating { stars, voterId } — rate a published article (public)
+router.post("/posts/:id/rating", async (req, res) => {
+  try {
+    const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+    const result = await ratings.rate({
+      postId: req.params.id,
+      voterId: req.body?.voterId,
+      stars: req.body?.stars,
+      ip: forwarded || req.ip,
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    res.json(result.rating);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Failed to save rating" });
   }
 });
 
