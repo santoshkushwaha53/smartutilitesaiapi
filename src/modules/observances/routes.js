@@ -1,7 +1,10 @@
 'use strict';
+const crypto = require('crypto');
 const express = require('express');
 const prisma = require('../../lib/prisma');
 const { authMiddleware: auth } = require('../../core/middlewares/auth.middleware');
+
+const { cleanContent, cleanPicture } = require('./content');
 
 const router = express.Router();
 const wrap = (fn) => (req, res) => fn(req, res).catch((e) => { console.error('observances', e); res.status(500).json({ error: 'Request failed' }); });
@@ -25,7 +28,39 @@ router.put('/settings', auth, wrap(async (req, res) => {
   res.json({ slug, enabled });
 }));
 
-const { cleanContent } = require('./content');
+// GET /api/observances/pictures/:slug  (public)
+router.get('/pictures/:slug', wrap(async (req, res) => {
+  const rows = await prisma.$queryRaw`SELECT "id", "url", "caption", "credit" FROM "ObservancePicture" WHERE "slug" = ${req.params.slug} ORDER BY "createdAt"`;
+  res.set('Cache-Control', 'no-cache');
+  res.json({ pictures: rows });
+}));
+
+// GET /api/observances/picture/:id  (public: an uploaded picture; its id never gets new content)
+router.get('/picture/:id', wrap(async (req, res) => {
+  const [row] = await prisma.$queryRaw`SELECT "mime", "bytes" FROM "ObservancePicture" WHERE "id" = ${req.params.id} AND "bytes" IS NOT NULL`;
+  if (!row) return res.status(404).json({ error: 'Not found' });
+  res.set({ 'Content-Type': row.mime, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'cross-origin' });
+  res.send(Buffer.from(row.bytes));
+}));
+
+// POST /api/observances/pictures { slug, dataUrl | url, caption, credit }  (admin)
+router.post('/pictures', auth, wrap(async (req, res) => {
+  const p = cleanPicture(req.body);
+  if (p.error) return res.status(400).json({ error: p.error });
+  const [{ n }] = await prisma.$queryRaw`SELECT COUNT(*)::int AS n FROM "ObservancePicture" WHERE "slug" = ${p.slug}`;
+  if (n >= 6) return res.status(400).json({ error: 'Six pictures at most. Remove one first.' });
+  const id = crypto.randomUUID();
+  await prisma.$executeRaw`
+    INSERT INTO "ObservancePicture" ("id", "slug", "url", "mime", "bytes", "caption", "credit")
+    VALUES (${id}, ${p.slug}, ${p.url}, ${p.mime}, ${p.bytes}, ${p.caption}, ${p.credit})`;
+  res.json({ id });
+}));
+
+// DELETE /api/observances/pictures/:id  (admin)
+router.delete('/pictures/:id', auth, wrap(async (req, res) => {
+  await prisma.$executeRaw`DELETE FROM "ObservancePicture" WHERE "id" = ${req.params.id}`;
+  res.json({ ok: true });
+}));
 
 // GET /api/observances/content/:slug  (public: published text by language)
 router.get('/content/:slug', wrap(async (req, res) => {
