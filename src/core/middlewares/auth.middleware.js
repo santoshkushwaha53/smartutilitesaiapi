@@ -1,6 +1,13 @@
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production";
+// Never sign with a secret that is in the source code: anyone could make their own admin token.
+// Without a real one, use a random secret (sign-ins then end when the server restarts).
+const PUBLIC_SECRETS = ["your-secret-key-change-in-production", "your-super-secret-jwt-key-change-in-production"];
+let JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET || PUBLIC_SECRETS.includes(JWT_SECRET)) {
+  console.warn("JWT_SECRET is missing or a sample value: using a random one until restart");
+  JWT_SECRET = require("crypto").randomBytes(48).toString("hex");
+}
 
 const generateToken = (userId, email) => {
   return jwt.sign({ userId, email }, JWT_SECRET, {
@@ -46,6 +53,7 @@ const isAdmin = (req) => {
 };
 
 module.exports = {
+  ADMIN_EMAIL,
   isAdmin,
   signedInMiddleware,
   generateToken,

@@ -5,6 +5,8 @@ const {
   runMetalsSyncIfNeeded,
 } = require("../services/metals.service");
 
+const { authMiddleware } = require("../core/middlewares/auth.middleware");
+
 const router = express.Router();
 const prisma = new PrismaClient();
 
@@ -218,7 +220,11 @@ router.get("/current", async (req, res) => {
   }
 });
 
-router.post("/sync-now", async (req, res) => {
+// Forcing a sync spends the price service's quota, so only the admin may.
+const forceNeedsAdmin = (req, res, next) =>
+  String(req.query.force || "false").toLowerCase() === "true" ? authMiddleware(req, res, next) : next();
+
+router.post("/sync-now", forceNeedsAdmin, async (req, res) => {
   try {
     const force = String(req.query.force || "false").toLowerCase() === "true";
     const result = force ? await runMetalsSync() : await runMetalsSyncIfNeeded();

@@ -4,6 +4,8 @@
 const { Router } = require('express');
 const prisma = require('../../../lib/prisma');
 
+const { authMiddleware } = require("../../../core/middlewares/auth.middleware");
+
 const router = Router();
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -82,7 +84,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // ── POST /api/kids  — create ──────────────────────────────────────────────────
-router.post('/', async (req, res) => {
+router.post('/', authMiddleware, async (req, res) => {
     const b = req.body;
   if (!b.title || !b.type) return res.status(400).json({ message: 'title and type are required' });
 
@@ -98,7 +100,7 @@ router.post('/', async (req, res) => {
 });
 
 // ── PUT /api/kids/:id  — update ───────────────────────────────────────────────
-router.put('/:id', async (req, res) => {
+router.put('/:id', authMiddleware, async (req, res) => {
     const existing = await prisma.kidsContent.findUnique({ where: { id: req.params.id } })
                 || await prisma.kidsContent.findUnique({ where: { slug: req.params.id } });
   if (!existing) return res.status(404).json({ message: 'Not found' });
@@ -111,7 +113,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // ── DELETE /api/kids/:id ──────────────────────────────────────────────────────
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authMiddleware, async (req, res) => {
     const existing = await prisma.kidsContent.findUnique({ where: { id: req.params.id } })
                 || await prisma.kidsContent.findUnique({ where: { slug: req.params.id } });
   if (!existing) return res.status(404).json({ message: 'Not found' });

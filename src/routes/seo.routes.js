@@ -2,6 +2,8 @@ const express = require('express');
 const { Prisma } = require('@prisma/client');
 const prisma = require('../lib/prisma');
 
+const { authMiddleware } = require("../core/middlewares/auth.middleware");
+
 const router = express.Router();
 
 function getSiteId(req) {
@@ -45,7 +47,7 @@ router.get('/pages', async (req, res) => {
   }
 });
 
-router.post('/pages', async (req, res) => {
+router.post('/pages', authMiddleware, async (req, res) => {
   try {
     const siteId = getSiteId(req);
     const record = await prisma.seoPage.create({ data: { ...req.body, siteId } });
@@ -56,7 +58,7 @@ router.post('/pages', async (req, res) => {
   }
 });
 
-router.put('/pages/:id', async (req, res) => {
+router.put('/pages/:id', authMiddleware, async (req, res) => {
   try {
     const siteId = getSiteId(req);
     const record = await prisma.seoPage.update({
@@ -70,7 +72,7 @@ router.put('/pages/:id', async (req, res) => {
   }
 });
 
-router.delete('/pages/:id', async (req, res) => {
+router.delete('/pages/:id', authMiddleware, async (req, res) => {
   try {
     await prisma.seoPage.delete({
       where: { id: req.params.id },
@@ -82,7 +84,7 @@ router.delete('/pages/:id', async (req, res) => {
   }
 });
 
-router.post('/pages/bulk-upsert', async (req, res) => {
+router.post('/pages/bulk-upsert', authMiddleware, async (req, res) => {
   const { records } = req.body;
   const siteId = getSiteId(req);
 
@@ -124,7 +126,7 @@ router.post('/pages/bulk-upsert', async (req, res) => {
   res.json({ inserted, updated, errors });
 });
 
-router.post('/sitemap/regenerate', async (req, res) => {
+router.post('/sitemap/regenerate', authMiddleware, async (req, res) => {
   try {
     const siteId = getSiteId(req);
 
