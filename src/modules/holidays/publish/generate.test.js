@@ -71,7 +71,7 @@ test('round trip: re-applying existing rows leaves every real site file unchange
   const files = [];
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
     const p = path.join(d, e.name);
-    if (e.isDirectory()) { if (e.name !== 'states') walk(p); } else if (e.name.endsWith('.json')) files.push(p);
+    if (e.isDirectory()) { if (e.name !== 'states') walk(p); } else if (e.name.endsWith('.json') && !['post-office.json', 'universities.json'].includes(e.name)) files.push(p); // those two are not publisher targets
   });
   walk(SITE_DIR);
   let n = 0; const unsorted = [];

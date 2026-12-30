@@ -366,3 +366,18 @@ model HolidayExtract {
   @@unique([targetKey, year])
   @@index([year])
 }
+
+model HolidayVerification {
+  year        Int
+  targetKey   String
+  status      String   @default("pending")
+  checkedOn   String   @default("")
+  publishedOn String   @default("")
+  sourceUrl   String   @default("")
+  sourceLabel String   @default("")
+  note        String   @default("")
+  updatedBy   String   @default("")
+  updatedAt   DateTime @default(now())
+
+  @@id([year, targetKey])
+}

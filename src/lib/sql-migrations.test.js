@@ -33,7 +33,7 @@ test('a failing file rolls back, is not recorded, and stops later files', async 
 test('real scripts folder: every statement is re-runnable', () => {
   const dir = path.join(__dirname, '..', '..', 'scripts', 'sql');
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.sql'))) {
-    const bad = fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter((l) => /^\s*(create|alter|drop|insert|update|delete)\b/i.test(l) && !/if (not )?exists/i.test(l));
+    const bad = fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter((l) => /^\s*(create|alter|drop|insert|update|delete)\b/i.test(l) && !/if (not )?exists|on conflict do nothing/i.test(l));
     assert.deepEqual(bad, [], `${f} has statements that are not re-runnable`);
   }
 });
