@@ -132,6 +132,7 @@ app.use("/api/ingestion", ingestionRoutes);
 app.use("/api/holiday-publish", holidayPublishRoutes);
 app.use("/api/holiday-extract", require("./modules/holidays/extract/routes"));
 app.use("/api/holiday-verification", require("./modules/holidays/verification/routes"));
+app.use("/api/observances", require("./modules/observances/routes"));
 
 // Public developer API portal — /api/developer/signup needs no key (that's
 // how you get one); /api/v1/* requires the X-API-Key header.
