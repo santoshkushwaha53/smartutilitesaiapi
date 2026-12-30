@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { listTargets, sourceMatchesTarget } = require('./targets');
 const { extractToFile } = require('./extract');
 const { validateExtract } = require('./validate');
+const { hasUpdate } = require('./sync');
 
 const newId = () => crypto.randomUUID();
 
@@ -63,7 +64,8 @@ async function buildCoverage({ prisma, year }) {
     const srcs = sources.filter((s) => sourceMatchesTarget(s, t)).sort((a, b) => Number(b.isOfficial) - Number(a.isOfficial));
     const s = srcs[0] || null;
     return { ...t, sourceCount: srcs.length,
-      source: s && { id: s.id, name: s.name, url: s.url, kind: s.kind, isOfficial: s.isOfficial, isActive: s.isActive, lastCheckedAt: s.lastCheckedAt, lastError: s.lastError, contentChangedAt: s.contentChangedAt, remoteLastModified: s.remoteLastModified },
+      source: s && { id: s.id, name: s.name, url: s.url, kind: s.kind, isOfficial: s.isOfficial, isActive: s.isActive, lastCheckedAt: s.lastCheckedAt, lastError: s.lastError, contentChangedAt: s.contentChangedAt, remoteLastModified: s.remoteLastModified, reviewedAt: s.reviewedAt },
+      updateAvailable: srcs.some(hasUpdate),
       extract: byKey.get(t.key) || null };
   });
 }

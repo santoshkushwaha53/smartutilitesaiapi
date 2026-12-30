@@ -5,6 +5,7 @@ const { authMiddleware: auth } = require('../../../core/middlewares/auth.middlew
 const { listTargets } = require('./targets');
 const { fetchDocument } = require('./fetch');
 const { extractTarget, buildCoverage, saveEdited, extractMany } = require('./service');
+const { syncTarget, approveTarget } = require('./sync');
 const { getSeedSources } = require('../ingestion/sources.seed');
 
 const router = express.Router();
@@ -36,6 +37,26 @@ router.post('/extract-all', auth, wrap(async (req, res) => {
   const results = await extractMany({ targets, run: (target) => extractTarget({ prisma, fetchDocument, target, sources, year }) });
   const tally = results.reduce((a, r) => { a[r.status] = (a[r.status] || 0) + 1; return a; }, {});
   res.json({ year, total: results.length, tally, valid: results.filter((r) => r.valid).length });
+}));
+
+// POST /api/holiday-extract/sync { year, keys: [] }  -> checks sources for changes (send keys in small batches)
+router.post('/sync', auth, wrap(async (req, res) => {
+  const year = yearOf(req.body?.year); if (!year) return res.status(400).json({ message: 'year is required' });
+  const keys = Array.isArray(req.body?.keys) ? req.body.keys.map(String).slice(0, 10) : [];
+  const targets = listTargets(year).filter((t) => keys.includes(t.key));
+  if (!targets.length) return res.status(400).json({ message: 'keys are required' });
+  const sources = await prisma.holidaySource.findMany();
+  const results = await extractMany({ targets, run: (target) => syncTarget({ prisma, fetchDocument, target, sources }) });
+  res.json({ results });
+}));
+
+// POST /api/holiday-extract/approve { year, key }  -> the admin has reviewed the changed source
+router.post('/approve', auth, wrap(async (req, res) => {
+  const year = yearOf(req.body?.year); const key = String(req.body?.key || '');
+  const target = year && listTargets(year).find((t) => t.key === key);
+  if (!target) return res.status(400).json({ message: 'Unknown target key or year' });
+  const sources = await prisma.holidaySource.findMany();
+  res.json(await approveTarget({ prisma, target, sources, reviewer: req.user?.email || 'admin' }));
 }));
 
 // GET /api/holiday-extract/result?key=state:MH&year=2027

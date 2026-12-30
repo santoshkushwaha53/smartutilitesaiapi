@@ -164,6 +164,10 @@ model HolidaySource {
   contentHash        String?
   contentChangedAt   DateTime?
   remoteLastModified DateTime?
+  fingerprint         String?
+  reviewedFingerprint String?
+  reviewedAt          DateTime?
+  reviewedBy          String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

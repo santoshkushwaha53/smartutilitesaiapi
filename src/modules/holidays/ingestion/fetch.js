@@ -15,9 +15,8 @@ async function fetchSourceContent(source) {
   });
 
   if (source.kind === 'pdf') {
-    const pdfParse = require('pdf-parse');
-    const parsed = await pdfParse(Buffer.from(response.data));
-    return parsed.text;
+    const { pdfText } = require('../extract/fetch');
+    return pdfText(Buffer.from(response.data));
   }
 
   return String(response.data);
