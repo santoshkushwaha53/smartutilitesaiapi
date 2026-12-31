@@ -60,7 +60,12 @@ router.post('/pictures', auth, wrap(async (req, res) => {
   if (p.bytes) {
     const missing = storage.missing();
     if (missing.length) return res.status(503).json({ error: `Picture storage is not set up. Add on Render: ${missing.join(', ')}` });
-    url = await storage.put(p.slug, id, p.mime, p.bytes);
+    try {
+      url = await storage.put(p.slug, id, p.mime, p.bytes);
+    } catch (e) {
+      console.error('observances storage', e.name, e.message);
+      return res.status(502).json({ error: storage.explain(e) });
+    }
   }
   await prisma.$executeRaw`
     INSERT INTO "ObservancePicture" ("id", "slug", "url", "caption", "credit")
