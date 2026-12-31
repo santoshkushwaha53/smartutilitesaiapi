@@ -49,7 +49,12 @@ router.post('/pictures', auth, wrap(async (req, res) => {
   const p = cleanPicture(req.body);
   if (p.error) return res.status(400).json({ error: p.error });
   const [{ n }] = await prisma.$queryRaw`SELECT COUNT(*)::int AS n FROM "ObservancePicture" WHERE "slug" = ${p.slug}`;
-  if (n >= 6) return res.status(400).json({ error: 'Six pictures at most. Remove one first.' });
+  // a replacement takes the old picture's place; the old one goes only after the new one is saved
+  const [old] = typeof req.body.replaceId === 'string'
+    ? await prisma.$queryRaw`SELECT "id", "url" FROM "ObservancePicture" WHERE "id" = ${req.body.replaceId} AND "slug" = ${p.slug}`
+    : [];
+  if (req.body.replaceId && !old) return res.status(404).json({ error: 'The picture to replace is gone. Reload the page.' });
+  if (!old && n >= 6) return res.status(400).json({ error: 'Six pictures at most. Remove one first.' });
   const id = crypto.randomUUID();
   let { url } = p;
   if (p.bytes) {
@@ -60,6 +65,12 @@ router.post('/pictures', auth, wrap(async (req, res) => {
   await prisma.$executeRaw`
     INSERT INTO "ObservancePicture" ("id", "slug", "url", "caption", "credit")
     VALUES (${id}, ${p.slug}, ${url}, ${p.caption}, ${p.credit})`;
+  if (old) {
+    // copied inside the database, so no time zone conversion can move it
+    await prisma.$executeRaw`UPDATE "ObservancePicture" SET "createdAt" = (SELECT "createdAt" FROM "ObservancePicture" WHERE "id" = ${old.id}) WHERE "id" = ${id}`;
+    await prisma.$executeRaw`DELETE FROM "ObservancePicture" WHERE "id" = ${old.id}`;
+    if (old.url) await storage.remove(old.url).catch((e) => console.error('observances storage', e.message));
+  }
   res.json({ id });
 }));
 
