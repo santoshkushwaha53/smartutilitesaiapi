@@ -24,3 +24,12 @@ test('pictures: real image bytes or a https link only', () => {
   assert.ok(cleanPicture({ slug: 'mothers-day', url: 'http://x.test/a.jpg' }).error);
   assert.equal(cleanPicture({ slug: 'mothers-day', url: 'https://x.test/a.jpg' }).url, 'https://x.test/a.jpg');
 });
+
+test('only our own R2 pictures can be removed from storage', () => {
+  process.env.R2_PUBLIC_BASE = 'https://cdn.test/';
+  const { keyOf } = require('./storage');
+  assert.equal(keyOf('https://cdn.test/observances/mothers-day/a.webp'), 'observances/mothers-day/a.webp');
+  assert.equal(keyOf('https://cdn.test/fashion/manifest.json'), null);
+  assert.equal(keyOf('https://other.test/observances/x.jpg'), null);
+  delete process.env.R2_PUBLIC_BASE;
+});

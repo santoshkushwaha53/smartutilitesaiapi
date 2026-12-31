@@ -5,6 +5,7 @@ const prisma = require('../../lib/prisma');
 const { authMiddleware: auth } = require('../../core/middlewares/auth.middleware');
 
 const { cleanContent, cleanPicture } = require('./content');
+const storage = require('./storage');
 
 const router = express.Router();
 const wrap = (fn) => (req, res) => fn(req, res).catch((e) => { console.error('observances', e); res.status(500).json({ error: 'Request failed' }); });
@@ -35,7 +36,7 @@ router.get('/pictures/:slug', wrap(async (req, res) => {
   res.json({ pictures: rows });
 }));
 
-// GET /api/observances/picture/:id  (public: an uploaded picture; its id never gets new content)
+// GET /api/observances/picture/:id  (public: pictures saved in the database before R2)
 router.get('/picture/:id', wrap(async (req, res) => {
   const [row] = await prisma.$queryRaw`SELECT "mime", "bytes" FROM "ObservancePicture" WHERE "id" = ${req.params.id} AND "bytes" IS NOT NULL`;
   if (!row) return res.status(404).json({ error: 'Not found' });
@@ -50,15 +51,24 @@ router.post('/pictures', auth, wrap(async (req, res) => {
   const [{ n }] = await prisma.$queryRaw`SELECT COUNT(*)::int AS n FROM "ObservancePicture" WHERE "slug" = ${p.slug}`;
   if (n >= 6) return res.status(400).json({ error: 'Six pictures at most. Remove one first.' });
   const id = crypto.randomUUID();
+  let { url } = p;
+  if (p.bytes) {
+    const missing = storage.missing();
+    if (missing.length) return res.status(503).json({ error: `Picture storage is not set up. Add on Render: ${missing.join(', ')}` });
+    url = await storage.put(p.slug, id, p.mime, p.bytes);
+  }
   await prisma.$executeRaw`
-    INSERT INTO "ObservancePicture" ("id", "slug", "url", "mime", "bytes", "caption", "credit")
-    VALUES (${id}, ${p.slug}, ${p.url}, ${p.mime}, ${p.bytes}, ${p.caption}, ${p.credit})`;
+    INSERT INTO "ObservancePicture" ("id", "slug", "url", "caption", "credit")
+    VALUES (${id}, ${p.slug}, ${url}, ${p.caption}, ${p.credit})`;
   res.json({ id });
 }));
 
 // DELETE /api/observances/pictures/:id  (admin)
 router.delete('/pictures/:id', auth, wrap(async (req, res) => {
+  const [row] = await prisma.$queryRaw`SELECT "url" FROM "ObservancePicture" WHERE "id" = ${req.params.id}`;
   await prisma.$executeRaw`DELETE FROM "ObservancePicture" WHERE "id" = ${req.params.id}`;
+  // the page no longer shows it even if the file cannot be removed
+  if (row?.url) await storage.remove(row.url).catch((e) => console.error('observances storage', e.message));
   res.json({ ok: true });
 }));
 
